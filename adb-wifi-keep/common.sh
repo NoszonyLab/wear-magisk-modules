@@ -3,7 +3,7 @@
 #
 # On:  adbd listens on TCP 5555, the Wear OS WifiMediator stops turning Wi-Fi
 #      off, Wi-Fi is switched on, ADB key authorizations never expire, and the
-#      keys shipped in adb_keys are authorized.
+#      keys in adb_keys, if the module was built with it, are authorized.
 # Off: the settings saved when it was switched on are put back.
 #
 # Nothing runs in the background. The settings are persistent and written

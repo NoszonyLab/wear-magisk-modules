@@ -39,7 +39,7 @@ Wireless debugging on Wear OS changes its port, forgets pairings, and the WifiMe
 On:
 - `cw_disable_wifimediator=1` and `clockwork_wifi_setting=on`, so Wear OS stops turning Wi-Fi off; Wi-Fi is switched on.
 - `adb_allowed_connection_time=0`, so ADB key authorizations never expire.
-- The public keys in `adb_keys` (the module's copy) are added to `/data/misc/adb/adb_keys`, so those computers connect without a prompt on the watch. Add a computer by appending its `~/.android/adbkey.pub` and rebuilding.
+- If the module was built with an `adb-wifi-keep/adb_keys` file, its public keys are added to `/data/misc/adb/adb_keys`, so those computers connect without a prompt on the watch. The file is not in the repository: create it from your own `~/.android/adbkey.pub` before building. Without it the watch asks as usual.
 - adbd listens on TCP 5555. On a user build SELinux keeps adbd from reading `persist.adb.tcp.port`, so `service.sh` sets `service.adb.tcp.port` once at every boot instead.
 
 Off: the settings saved when it was switched on are put back and adbd stops listening on TCP. That cuts off an ADB session running over Wi-Fi; switch it back on from the watch.
