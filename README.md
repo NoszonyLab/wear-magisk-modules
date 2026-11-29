@@ -1,57 +1,60 @@
-# Magisk modules for the Galaxy Watch 4 (SM-R870)
-
-Small Magisk modules used on a rooted Galaxy Watch 4 (SM-R870). Used on One UI 8 Watch (`R870XXS2JZG3`) and One UI 6 Watch (`R870XXU1IYI1`).
+# Magisk modules for Wear OS
 
 | Module | What it does |
 |---|---|
+| `adb-wifi-keep` | Keeps Wi-Fi on and ADB on TCP 5555, switched with the Action button |
+| `idle-reaper` | Kills apps that have been in the background for 5 minutes |
+| `rotation-lock` | Turns auto-rotate off after every boot |
 | `vending-trim` | Keeps the Play Store out of the background |
-| `idle-reaper` | Kills launcher apps that have been in the background for 5 minutes |
-| `adb-wifi-keep` | Keeps Wi-Fi on and ADB on TCP 5555 with key authentication, switched with the Action button |
-| `rotation-lock` | Keeps auto-rotate off |
 
-Build the zips with `./build.sh` (output in `out/`), then install them with `magisk --install-module <zip>` as root or from the Magisk app, and reboot.
+They need a Wear OS watch with Magisk.
 
-## vending-trim
+## Install
 
-On this watch the Play Store kept three processes alive (about 190 MB) because Wear OS whitelists it for power save and it runs several background services.
-
-- `customize.sh`, at installation: copies the firmware's own `/system/etc/sysconfig/clockwork.xml` into the module without the `allow-in-power-save-except-idle` entry for `com.android.vending`. Magisk then overlays the system file with that copy. The file differs between firmware versions (`R870XXS2JZG3` and `R870XXU1IYI1` differ in several broadcast entries), so it is built on the watch instead of being shipped. After a firmware update, reinstall the module.
-- `service.sh`, after boot: disables the quick-launch, cross-profile and multi-user components of the Play Store, sets `RUN_ANY_IN_BACKGROUND` and `RUN_IN_BACKGROUND` to `ignore`, puts it in the `rare` standby bucket and stops it.
-- `uninstall.sh` re-enables the components and the app ops.
-
-Side effect: installs pushed from the phone can wait until the Play Store is opened on the watch.
-
-## idle-reaper
-
-Every 60 seconds it reads `oom_score_adj` of each launcher app's process (one `/proc` read per app; no `dumpsys`). A process that has stayed cached (`oom_score_adj` ≥ 900: not visible, no foreground service) for 5 minutes gets `SIGKILL`, the same way `lmkd` kills cached processes, only earlier, before the app ends up in zram. The recents entry stays; the app starts cold next time.
-
-- Targets: every package with a `LAUNCHER` activity, minus the home screen and `KEEP` (`com.samsung.android.wear.shealth` and `com.google.android.gms`, whose processes must stay for workouts and phone sync). The list is rebuilt every 30 rounds.
-- Background-only packages (watch faces, complication helpers, telephony) have no launcher entry and are never touched.
-- `sleep` does not wake the watch from suspend.
-- Kills are logged under the `idle-reaper` logcat tag; `watching:` lists the current targets.
-
-Settings are at the top of `service.sh` (`KEEP`, `IDLE_SECONDS`, `INTERVAL`).
+```sh
+./build.sh                      # zips in out/
+adb push out/<module>.zip /data/local/tmp/
+adb shell su -c 'magisk --install-module /data/local/tmp/<module>.zip'
+adb reboot
+```
 
 ## adb-wifi-keep
 
-Wireless debugging on Wear OS changes its port, forgets pairings, and the WifiMediator turns Wi-Fi off whenever the phone is in Bluetooth range. This module replaces it with plain ADB over TCP on a fixed port, switched on and off with the **Action** button in the Magisk app, at once and without a reboot. Nothing runs in the background.
+Wireless debugging on Wear OS changes its port and forgets pairings, and Wi-Fi goes off when the phone
+is near. This module gives ADB a fixed port instead. Press **Action** in the Magisk app to switch it on
+or off, without a reboot.
 
-On:
-- `cw_disable_wifimediator=1` and `clockwork_wifi_setting=on`, so Wear OS stops turning Wi-Fi off; Wi-Fi is switched on.
-- `adb_allowed_connection_time=0`, so ADB key authorizations never expire.
-- If the module was built with an `adb-wifi-keep/adb_keys` file, its public keys are added to `/data/misc/adb/adb_keys`, so those computers connect without a prompt on the watch. The file is not in the repository: create it from your own `~/.android/adbkey.pub` before building. Without it the watch asks as usual.
-- adbd listens on TCP 5555. On a user build SELinux keeps adbd from reading `persist.adb.tcp.port`, so `service.sh` sets `service.adb.tcp.port` once at every boot instead.
+- On: Wi-Fi stays on, ADB listens on TCP 5555, key authorizations do not expire.
+- Off: the previous settings come back and ADB stops listening. Uninstalling does the same.
 
-Off: the settings saved when it was switched on are put back and adbd stops listening on TCP. That cuts off an ADB session running over Wi-Fi; switch it back on from the watch.
+Connections still need an authorized key. To authorize your computers without a prompt, put their
+`~/.android/adbkey.pub` into `adb-wifi-keep/adb_keys` before building. Do not share a zip built that
+way: it authorizes your computers on every watch it is installed on.
 
-The state lives in `/data/adb/adb-wifi-keep/` (`enabled`, `saved`), outside the module directory, so updating the module keeps it. Removing the module while on restores the settings after the next boot.
+Wi-Fi costs battery, and an open ADB connection keeps waking the watch.
 
-Battery: Wi-Fi stays on, and an open ADB connection wakes the SoC on every TCP ACK from the computer. Run `adb disconnect` when you are not working.
+## idle-reaper
+
+Once a minute it looks for launcher apps that have stayed cached (not visible, no foreground service)
+for 5 minutes and kills them, as `lmkd` would do later. Apps without a launcher icon, such as watch
+faces, the home screen and the packages in `KEEP` are left alone.
+
+`KEEP` holds Samsung Health and Google Play services. Add your workout app there. The settings are at
+the top of `service.sh`.
 
 ## rotation-lock
 
-On One UI 6 Watch `accelerometer_rotation` turns itself back on: the settings history shows it written by `system_server` with its default value 1, not by the user. What resets it is not known.
+For watches where auto-rotate keeps turning itself back on. It is turned off once after every boot.
 
-`service.sh` sets `accelerometer_rotation` to 0 once after every boot and exits. A reset while the watch is running stays until the next boot.
+## vending-trim
 
-Removing the module leaves the setting as it is.
+Removes the Play Store from the power-save whitelist, restricts its background work and disables
+components a watch does not need. Installs pushed from the phone can wait until the Play Store is opened
+on the watch.
+
+The whitelist is built from the watch's own `/system/etc/sysconfig/clockwork.xml` during installation,
+which stops if that file has no Play Store entry. Reinstall the module after a system update.
+
+## License
+
+GPL-3.0-or-later, see [`LICENSE.md`](LICENSE.md).

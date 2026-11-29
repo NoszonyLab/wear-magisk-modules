@@ -10,4 +10,4 @@ The full license text is in [`COPYING`](COPYING).
 
 SPDX-License-Identifier: `GPL-3.0-or-later`
 
-The repository contains no firmware files. `vending-trim` builds its `clockwork.xml` overlay on the watch at installation, from the Samsung file of the installed firmware; that generated file is not covered by this license.
+The repository contains no firmware files. `vending-trim` builds its `clockwork.xml` overlay on the watch at installation, from the file of the installed firmware; that generated file is not covered by this license.
