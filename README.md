@@ -21,8 +21,6 @@ On this watch the Play Store kept three processes alive (about 190 MB) because W
 
 Side effect: installs pushed from the phone can wait until the Play Store is opened on the watch.
 
-Verified after a reboot: no Play Store processes, standby bucket 40.
-
 ## idle-reaper
 
 Every 60 seconds it reads `oom_score_adj` of each launcher app's process (one `/proc` read per app; no `dumpsys`). A process that has stayed cached (`oom_score_adj` ≥ 900: not visible, no foreground service) for 5 minutes gets `SIGKILL`, the same way `lmkd` kills cached processes, only earlier, before the app ends up in zram. The recents entry stays; the app starts cold next time.
