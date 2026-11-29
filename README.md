@@ -7,8 +7,6 @@
 | `rotation-lock` | Turns auto-rotate off after every boot |
 | `vending-trim` | Keeps the Play Store out of the background |
 
-They need a Wear OS watch with Magisk.
-
 ## Install
 
 ```sh
